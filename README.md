@@ -16,9 +16,15 @@ Hecho por **Kevin Remón** · Instagram [@kevin.rf99](https://www.instagram.com/
 ## Instalarlo (una vez)
 
 1. Abre **Claude** en tu computadora, en la pestaña **Code** (en la pestaña Chat no funciona). Te vale cualquier carpeta.
-2. Pégale esto:
+2. Pégale esto (no tienes que instalar nada tú: Claude lo hace):
    ```
-   Instala los efectos de github.com/remonkevin99-collab/efectos en mi carpeta de skills, con todo lo que necesiten para funcionar
+   Instala los efectos de github.com/remonkevin99-collab/efectos en mi carpeta de skills. Antes, lee su README, la parte «Para Claude: cómo se instala», y síguela paso a paso:
+   1. Cópialo en mi carpeta de skills con el nombre «efectos» (si no tengo git, baja el zip).
+   2. Corre su instalación: crea su propio Python (de 3.10 a 3.12) sin tocar el mío, y si no tengo Python, lo baja. Instala lo que necesita y baja los dos modelos.
+   3. Si es un Mac y pide las herramientas de Apple, ábremelas para darle a Instalar y vuelve a correr la instalación.
+   4. Comprueba que todo funciona hasta que diga «Todo bien».
+   5. Si algo falla, arréglalo tú y explícame qué pasó con palabras sencillas.
+   Cuando termines, dime que cierre Claude y lo vuelva a abrir.
    ```
 3. **Claude te irá pidiendo permiso** para descargar e instalar lo que hace falta (Python, los modelos…): dale a Permitir. Solo
    pasa la primera vez. En Mac, si te pide instalar las herramientas de Apple, acepta.
