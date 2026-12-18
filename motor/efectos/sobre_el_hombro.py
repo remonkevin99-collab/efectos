@@ -1,4 +1,4 @@
-"""sobre-el-hombro: la cámara se acerca de golpe hacia una esquina de arriba y ahí aparece una tarjeta de cristal claro con
+"""sobre-el-hombro: la cámara se acerca de golpe hacia una esquina de arriba y ahí aparece una tarjeta de cristal oscuro con
 tu número subiendo y su gráfica de línea dibujándose, un poco METIDA DETRÁS DE TU CABEZA (tu cabeza o tu gorra va delante
 de la parte de abajo de la tarjeta). Si le das `barras`, la cámara vuelve al plano abierto y se acerca hacia la OTRA
 esquina, donde sale una segunda tarjeta, también detrás de tu cabeza, con las barras creciendo y su total.
@@ -29,8 +29,19 @@ Lo que pasa (el ritmo, copiado cuadro a cuadro de un Reel de referencia; los seg
     pequeño (en una tarjeta de chat) y salta a la pantalla entera: el acercamiento, en el salto.
   - Si el efecto dura menos de lo que pide este ritmo, todo se aprieta; si dura más, la última tarjeta se queda más.
 
-El cristal es claro: desenfoca lo que tiene detrás (la pared, sin la persona), lo blanquea, lleva un brillo en diagonal,
-un filo fino brillante (más claro arriba) y una sombra suave. El texto va oscuro, para que se lea en el teléfono.
+De fábrica, el estilo oscuro (Kevin, 17 nov 2026: *"tienes que trabajarte mejor esas cápsulas, pues están feas… hazlas más
+lindas, con algo más llamativo dentro"*; el de fábrica desde el 18 dic 2026): cristal OSCURO esmerilado (la pared
+desenfocada se ve detrás, oscurecida), un filo fino que brilla (blanco arriba, del color abajo) con un halo suave del color
+por fuera y una luz del color en un rincón; un icono con volumen junto al
+título (un ojo en la de la línea, un play en la de las portadas); el número ENORME con un degradado de blanco a su color,
+un canto debajo y un resplandor, que al acabar de contar da un pequeño salto y lo cruza un brillo; la línea más gruesa,
+con resplandor, un hilo blanco por dentro y el área de debajo en degradado, y su punto con una onda que late. En la de la
+línea, la primera portada va grande a la izquierda con su brillo dorado y su pastilla de vistas; en la de las portadas,
+más grandes, con mejores esquinas, sombra, un brillo arriba, las pastillas más grandes y la primera dorada.
+
+Con `estilo=claro` (el de antes) las dos tarjetas cambian de aspecto, y nada más (el ritmo, la cámara y el recorte son los
+mismos): el cristal es claro, desenfoca lo que tiene detrás (la pared, sin la persona), lo blanquea, lleva un brillo en
+diagonal, un filo fino brillante (más claro arriba) y una sombra suave. El texto va oscuro, para que se lea en el teléfono.
 
 Nunca tapa la cara: la tarjeta va DETRÁS de la persona (el recorte la tapa, con el color de verdad del borde de la
 persona, sin filo de la pared) y el acercamiento se calcula para que la tarjeta acabe por encima de la cara, solo detrás
@@ -38,6 +49,7 @@ de la cabeza; si no cabe así, la tarjeta se hace más pequeña. La cara nunca s
 tarjetas tampoco (de x 60 a x 1020 a 1080 de ancho y por debajo de y 210): no se acercan con la cámara.
 
     .venv/bin/python efectos.py sobre-el-hombro tu_video.mp4 --desde 2 --op final=125000 --op barras=40,65,52,80 --fotos 2.5,3.5
+    .venv/bin/python efectos.py sobre-el-hombro tu_video.mp4 --desde 2 --op final=125000 --op estilo=claro --fotos 2.5
 """
 import math
 import re
@@ -70,6 +82,10 @@ OPCIONES = {
     'zoom': '1.75',                     # cuánto se acerca la cámara (1 = nada; de 1 a 2,2). Si con tanto la cara se saliera
                                         # de la pantalla o la tarjeta no le cupiera encima, se acerca menos
     'empieza': '0',                     # segundos de plano quieto antes del primer acercamiento
+    'estilo': 'oscuro',                 # cómo son las tarjetas: «oscuro» (el de fábrica: cristal oscuro con el filo y un
+                                        # halo del color, el número enorme con degradado, la línea con resplandor, iconos y
+                                        # las portadas más grandes: más llamativo) o «claro» (el de antes: cristal blanquecino
+                                        # y texto oscuro)
 }
 DURACION = 3.5
 
@@ -111,6 +127,14 @@ SS = 4                      # la línea se dibuja 4 veces más grande y se reduc
 
 TINTA = (20, 17, 34)        # el texto oscuro
 TINTA_SUAVE = (74, 70, 96)  # el título
+
+# ── El estilo oscuro (`estilo=oscuro`) ──────────────────────────────────────────────────────────────────────────────
+OSCURO = 0.76               # cuánto se oscurece la pared desenfocada detrás del cristal…
+TINTE = (0.020, 0.024, 0.045)   # …y hacia qué color (un azul casi negro)
+VIDRIO_ARRIBA = (0.10, 0.11, 0.17)  # el tinte del cristal arriba…
+VIDRIO_ABAJO = (0.035, 0.04, 0.07)  # …y abajo…
+VIDRIO_ALFA = 0.48          # …y cuánto tapa
+BLANCO_TEXTO = (240, 242, 250)  # los títulos sobre el cristal oscuro
 
 
 # ── Números ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -286,11 +310,16 @@ class _Tarjeta:
     """El cristal (su forma, el blanco, el brillo y el filo), lo quieto de dentro y su sombra, en coordenadas de la
     tarjeta. `capa(t)` le añade lo que se mueve."""
 
-    def __init__(self, w, h, r, k):
+    def __init__(self, w, h, r, k, estilo='claro', col=(34, 197, 94), foco=(0.9, 0.12)):
         self.w, self.h, self.k = int(round(w)), int(round(h)), k
         xx, yy = _rejilla(self.w, self.h)
         sd = _sdf_caja(xx, yy, self.w / 2, self.h / 2, self.w / 2, self.h / 2, r)
         self.forma = _cob(sd)
+        self.animar = None
+        self.oscuro = estilo == 'oscuro'
+        if self.oscuro:
+            self._oscura(sd, xx, yy, col, foco)
+            return
         dy = np.clip(yy / self.h, 0, 1)
         diag = np.clip(xx / self.w * 0.6 + yy / self.h * 0.4, 0, 1)
         # el blanco del cristal (más blanco arriba), un brillo en diagonal y el filo fino, más claro arriba
@@ -313,7 +342,52 @@ class _Tarjeta:
         s2[p + d2:p + d2 + self.h, p:p + self.w] = self.forma
         s2 = cv2.GaussianBlur(s2, (0, 0), 5 * k) * 0.12
         self.sombra = (1.0 - (1.0 - s1) * (1.0 - s2)).astype(np.float32)
-        self.animar = None
+
+    def _oscura(self, sd, xx, yy, col, foco):
+        """El cristal oscuro: un tinte azul casi negro (algo más claro arriba) sobre la pared ya oscurecida, una luz del color
+        en el rincón `foco` (en proporción de la tarjeta), un brillo en diagonal, una línea de luz por dentro arriba y el filo
+        fino, blanco arriba y del color abajo. Por fuera, una sombra más honda y un halo suave del color."""
+        k, w, h = self.k, self.w, self.h
+        forma = self.forma
+        dy = np.clip(yy / h, 0, 1)
+        colf = np.float32(col) / 255.0
+        blanco = np.float32([1.0, 1.0, 1.0])
+        base = np.zeros((h, w, 4), np.float32)
+        arriba, abajo = np.float32(VIDRIO_ARRIBA), np.float32(VIDRIO_ABAJO)
+        _pintar(base, forma * np.float32(VIDRIO_ALFA), arriba * (1.0 - dy[..., None]) + abajo * dy[..., None])
+        fx, fy = foco[0] * w, foco[1] * h
+        luz = np.exp(-2.4 * (((xx - fx) / (0.62 * w)) ** 2 + ((yy - fy) / (1.0 * h)) ** 2)) * 0.17 * forma
+        _pintar(base, luz.astype(np.float32), colf)
+        diag = np.clip(xx / w * 0.6 + yy / h * 0.4, 0, 1)
+        _pintar(base, (0.10 * (1.0 - diag) ** 2.4 * forma).astype(np.float32), blanco)
+        bw = max(1.0, 1.9 * k)
+        luz_dentro = (_cob(sd + bw) - _cob(sd + 2.4 * bw)) * 0.32 * (1.0 - dy) ** 3
+        _pintar(base, luz_dentro.astype(np.float32), blanco)
+        filo = _cob(sd) - _cob(sd + bw)
+        q = ((1.0 - dy) ** 1.7)[..., None]
+        claro = colf + (1.0 - colf) * 0.25
+        _pintar(base, (filo * 0.95).astype(np.float32), blanco * q + claro * (1.0 - q))
+        self.base = base
+        # por fuera: la sombra (más honda que en el claro) y el halo del color, con el mismo margen
+        p = self.pad = int(math.ceil(96 * k))
+        lienzo = np.zeros((h + 2 * p, w + 2 * p), np.float32)
+        s1 = lienzo.copy()
+        d1 = int(round(20 * k))
+        s1[p + d1:p + d1 + h, p:p + w] = forma
+        s1 = cv2.GaussianBlur(s1, (0, 0), 26 * k) * 0.42
+        s2 = lienzo.copy()
+        d2 = int(round(5 * k))
+        s2[p + d2:p + d2 + h, p:p + w] = forma
+        s2 = cv2.GaussianBlur(s2, (0, 0), 6 * k) * 0.22
+        self.sombra = (1.0 - (1.0 - s1) * (1.0 - s2)).astype(np.float32)
+        anillo = lienzo.copy()
+        anillo[p:p + h, p:p + w] = forma - _cob(sd + 2.5 * k)
+        todo = lienzo.copy()
+        todo[p:p + h, p:p + w] = forma
+        halo = cv2.GaussianBlur(anillo, (0, 0), 9 * k) * 1.5 * 0.7 + cv2.GaussianBlur(todo, (0, 0), 28 * k) * 0.28
+        halo = np.clip(halo, 0, 1).astype(np.float32)
+        self.halo = np.zeros((h + 2 * p, w + 2 * p, 4), np.float32)
+        _pintar(self.halo, halo, colf + (1.0 - colf) * 0.1)
 
     def capa(self, t):
         c = self.base.copy()
@@ -345,8 +419,8 @@ def _miniatura(im, w, h, r):
     iw, ih = im.size
     e = max(w / iw, h / ih)
     cw, ch = w / e, h / e
-    x0, y0 = (iw - cw) / 2, (ih - ch) / 2
-    hecha = im.convert('RGBA').resize((w, h), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
+    x0, y0 = max(0.0, (iw - cw) / 2), max(0.0, (ih - ch) / 2)     # (con decimales sale a veces -0,0000001: PIL no lo deja)
+    hecha = im.convert('RGBA').resize((w, h), Image.LANCZOS, box=(x0, y0, min(iw, x0 + cw), min(ih, y0 + ch)))
     return _premult(B.recortar_redondo(hecha, r))
 
 
@@ -465,18 +539,31 @@ def _barras(c, k, col, valores, a0):
     """La tarjeta de las barras: su título, el total que cuenta (arriba a la derecha) y las barras que crecen una detrás
     de otra. La más alta, del color entero; las demás, más claras. `a0`: cuándo empieza su acercamiento."""
     r = c.estado['r']
-    T = _Tarjeta(ANCHO * k, ALTO * k, 40 * k, k)
-    w, h = T.w, T.h
-    pad = 40 * k
+    oscuro = c.estado.get('estilo') == 'oscuro'
     colf = np.float32(col) / 255.0
     claro = colf + (1.0 - colf) * 0.4
     total = sum(valores)
-    tam_num = 100 * k
-    _cabecera(T, k, c.op.get('titulo_barras'), 26, col, _ancho_numeros(0.0, total, tam_num), pad)
     n = len(valores)
-    gx0, gx1 = pad, w - pad
-    gy0, gy1 = 156 * k, h - 40 * k
-    _rayas(T, k, pad, (gy0, (gy0 + gy1) / 2, gy1))
+    if oscuro:                    # el oscuro: el icono de las barras y el título, el total enorme a la derecha, con brillo
+        T = _Tarjeta(ANCHO * k, ALTO * k, 44 * k, k, 'oscuro', col, foco=(0.9, 0.1))
+        w, h = T.w, T.h
+        pad = 36 * k
+        tam_num = min(136 * k, 136 * k * 0.5 * w / max(1.0, _ancho_cifras(0.0, total, 136 * k)))
+        _cabecera_oscura(T, k, c.op.get('titulo_barras'), col, pad, 36 * k, 'barras',
+                         w - pad - _ancho_cifras(0.0, total, tam_num) - 28 * k, 56 * k)
+        gx0, gx1 = pad, w - pad
+        gy0, gy1 = 196 * k, h - 36 * k
+        _rayas_oscuras(T, k, gx0, gx1, (gy0, (gy0 + gy1) / 2, gy1))
+        cifra = _contador(col, k, tam_num)
+    else:
+        T = _Tarjeta(ANCHO * k, ALTO * k, 40 * k, k)
+        w, h = T.w, T.h
+        pad = 40 * k
+        tam_num = 100 * k
+        _cabecera(T, k, c.op.get('titulo_barras'), 26, col, _ancho_numeros(0.0, total, tam_num), pad)
+        gx0, gx1 = pad, w - pad
+        gy0, gy1 = 156 * k, h - 40 * k
+        _rayas(T, k, pad, (gy0, (gy0 + gy1) / 2, gy1))
     rotulos = {}
 
     def numero(s):
@@ -508,9 +595,22 @@ def _barras(c, k, col, valores, a0):
             alto = max(bw * 0.3, (gy1 - gy0) * (v / mayor) * p)
             cxb = gx0 + paso * (i + 0.5)
             sd = _sdf_caja(xx, yy, cxb, gy1 - alto / 2, bw / 2, alto / 2, min(bw / 2, 9 * k))
-            _pintar(capa, _cob(sd), colf if i == imax else claro, min(1.0, p * 3), ox, oy)
+            if oscuro:            # la más alta, con su resplandor y un brillo arriba; las demás, del color a media luz
+                cb = _cob(sd)
+                if i == imax:
+                    _pintar(capa, np.clip(cv2.GaussianBlur(cb, (0, 0), 12 * k) * 0.8, 0, 1).astype(np.float32), colf,
+                            min(1.0, p * 3), ox, oy)
+                _pintar(capa, cb, colf + (1.0 - colf) * 0.1, min(1.0, p * 3) * (1.0 if i == imax else 0.55), ox, oy)
+                arriba = np.clip(1.0 - (yy - (gy1 - alto)) / (0.35 * alto + 1e-3), 0, 1)
+                _pintar(capa, (cb * 0.28 * arriba).astype(np.float32), np.float32([1, 1, 1]), min(1.0, p * 3), ox, oy)
+            else:
+                _pintar(capa, _cob(sd), colf if i == imax else claro, min(1.0, p * 3), ox, oy)
         acabado = t >= b1 + 0.05
-        numero(corto(total if acabado else lleno)).poner_derecha(capa, w - pad, 84 * k)
+        if oscuro:
+            cifra(capa, corto(total if acabado else lleno), w - pad, 36 * k + 28 * k + 0.36 * tam_num,
+                  (t - b1 - 0.05) if acabado else None, derecha=True)
+        else:
+            numero(corto(total if acabado else lleno)).poner_derecha(capa, w - pad, 84 * k)
 
     T.animar = animar
     return T
@@ -633,6 +733,404 @@ def _rejilla_portadas(c, k, col, etiquetas, total, a0, derecha):
     return T
 
 
+# ── El estilo oscuro: las piezas ────────────────────────────────────────────────────────────────────────────────────
+SALTO = 0.26                # al acabar de contar, el número da un saltito (crece un poco y vuelve) en esto…
+CRUZA = 0.34                # …y lo cruza un brillo en esto (deprisa: con poco tiempo, la tarjeta se va enseguida)
+
+
+class _Cifra(_Rotulo):
+    """Un número grande con volumen, para el estilo oscuro: un degradado de blanco (arriba) a su color (abajo), un canto
+    del color oscuro debajo (como lo 3D que le gusta a Kevin) y un resplandor del color detrás. Se pone como un `_Rotulo`;
+    `con_brillo(p)` da la capa con un brillo que la cruza en diagonal (p de 0 a 1, de izquierda a derecha)."""
+
+    def __init__(self, s, tam, col, k, peso='extrabold'):
+        capa = B.texto(s, tam, peso, (255, 255, 255, 255))
+        f = B.fuente(peso, tam)
+        asc, desc = f.getmetrics()
+        sig = 12 * k
+        dc = max(1, int(round(5 * k)))
+        E = int(math.ceil(3 * sig + dc + 2))
+        a = np.pad(np.asarray(capa, np.float32)[..., 3] / 255.0, E).astype(np.float32)
+        self.pad = (capa.height - (asc + desc)) / 2 + E
+        bb = f.getbbox('H')
+        self.medio = self.pad + (bb[1] + bb[3]) / 2
+        self.derecha = self.pad + f.getbbox(s)[2] if s else self.pad
+        self.y0c, self.y1c = self.pad + bb[1], self.pad + bb[3]           # de lo alto de las mayúsculas a la línea
+        H, W = a.shape
+        colf = np.float32(col) / 255.0
+        ys = np.arange(H, dtype=np.float32) + 0.5
+        q = np.clip((ys - self.y0c) / max(1.0, self.y1c - self.y0c), 0, 1)
+        q = np.clip((q * q * (3 - 2 * q) - 0.12) / 0.88, 0, 1)
+        vivo = colf + (1.0 - colf) * 0.06
+        rgb = np.float32([1, 1, 1])[None, :] * (1.0 - q[:, None]) + vivo[None, :] * q[:, None]
+        out = np.zeros((H, W, 4), np.float32)
+        _pintar(out, np.clip(cv2.GaussianBlur(a, (0, 0), sig) * 0.9, 0, 1).astype(np.float32), colf, 0.7)
+        canto = np.zeros_like(a)
+        canto[dc:] = a[:-dc]
+        _pintar(out, canto, colf * 0.42)
+        letra = np.zeros((H, W, 4), np.float32)
+        letra[..., :3] = rgb[:, None, :] * a[..., None]
+        letra[..., 3] = a
+        _sobre(out, letra, 0, 0)
+        self.a, self.arr = a, out
+
+    def con_brillo(self, p):
+        if p <= 0.0 or p >= 1.0:
+            return self.arr
+        H, W = self.a.shape
+        alto = self.y1c - self.y0c
+        xx, yy = _rejilla(W, H)
+        xc = self.pad - alto + (self.derecha - self.pad + 2 * alto) * p
+        banda = np.exp(-(((xx - xc) + (yy - self.y0c) * 0.5) / (0.34 * alto)) ** 2) * 0.9
+        out = self.arr.copy()
+        _pintar(out, (banda * self.a).astype(np.float32), np.float32([1, 1, 1]))
+        return out
+
+
+def _sobre_escalado(dst, src, x, y, ax, ay, esc):
+    """Una capa premultiplicada con su punto (ax, ay) en (x, y) del destino, escalada `esc` alrededor de ese punto (con
+    decimales)."""
+    if abs(esc - 1.0) < 1e-4:
+        _sobre(dst, src, int(round(x - ax)), int(round(y - ay)))
+        return
+    h, w = src.shape[:2]
+    X0, Y0 = int(math.floor(x - ax * esc)) - 1, int(math.floor(y - ay * esc)) - 1
+    M = np.float32([[esc, 0, x - ax * esc - X0], [0, esc, y - ay * esc - Y0]])
+    hecha = cv2.warpAffine(src, M, (int(math.ceil(w * esc)) + 3, int(math.ceil(h * esc)) + 3), flags=cv2.INTER_LINEAR,
+                           borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
+    _sobre(dst, hecha, X0, Y0)
+
+
+def _contador(col, k, tam, ancho=None):
+    """Las capas del número que cuenta (por texto: cambian muchas veces y se repiten) y cómo ponerlo: alineado a la
+    izquierda en (x, y) (las mayúsculas centradas en y), con su saltito y su brillo cuando `acabado` (segundos desde que
+    acabó de contar). Con `ancho`, el que no cabe a su tamaño se hace más pequeño (solo algún número de en medio de la
+    cuenta, que pasa en un momento: así el final puede ir más grande)."""
+    rotulos = {}
+
+    def poner(capa, s, x, y, acabado=None, derecha=False):
+        """`derecha`: x es donde acaba la tinta (alineado a la derecha)."""
+        if s not in rotulos:
+            rotulos[s] = _Cifra(s, tam if ancho is None else _tam_que_cabe(s, 'extrabold', tam, ancho), col, k)
+        R = rotulos[s]
+        esc, arr = 1.0, R.arr
+        if acabado is not None and acabado >= 0:
+            esc = 1.0 + 0.07 * math.sin(math.pi * min(1.0, acabado / SALTO))
+            arr = R.con_brillo(min(1.0, acabado / CRUZA))
+        _sobre_escalado(capa, arr, x, y, R.derecha if derecha else R.pad, R.medio, esc)
+
+    return poner
+
+
+def _ancho_cifras(inicio, final, tam):
+    f = B.fuente('extrabold', tam)
+    return max(f.getlength(corto(v)) for v in np.linspace(inicio, final, 240))
+
+
+def _chip(lado, col, glifo):
+    """Un icono con volumen: un cuadrado redondeado del color (más claro arriba), con brillo arriba, un canto oscuro debajo
+    y su sombra, y el dibujo en blanco (`ojo`, `play` o `barras`). Devuelve (capa premultiplicada, margen)."""
+    m = int(math.ceil(0.45 * lado))
+    n = int(math.ceil(lado)) + 2 * m
+    out = np.zeros((n, n, 4), np.float32)
+    xx, yy = _rejilla(n, n)
+    c0 = m + lado / 2
+    r = 0.30 * lado
+    colf = np.float32(col) / 255.0
+    sombra = _cob(_sdf_caja(xx, yy, c0, c0 + 0.14 * lado, lado / 2, lado / 2, r))
+    _pintar(out, (cv2.GaussianBlur(sombra, (0, 0), 0.12 * lado) * 0.6).astype(np.float32), np.float32([0, 0, 0]))
+    _pintar(out, _cob(_sdf_caja(xx, yy, c0, c0 + 0.08 * lado, lado / 2, lado / 2, r)), colf * 0.42)
+    sd = _sdf_caja(xx, yy, c0, c0, lado / 2, lado / 2, r)
+    cob = _cob(sd)
+    q = np.clip((yy - (c0 - lado / 2)) / lado, 0, 1)[..., None]
+    _pintar(out, cob, (colf + (1.0 - colf) * 0.30) * (1.0 - q) + colf * 0.80 * q)
+    _pintar(out, (cob * 0.30 * np.clip(1.0 - q[..., 0] / 0.5, 0, 1) ** 1.5).astype(np.float32), np.float32([1, 1, 1]))
+    _pintar(out, ((cob - _cob(sd + 1.3)) * np.clip(1.0 - q[..., 0] * 2.2, 0, 1) * 0.7).astype(np.float32),
+            np.float32([1, 1, 1]))
+    g = Image.new('L', (n * SS, n * SS), 0)
+    d = ImageDraw.Draw(g)
+    C, L = c0 * SS, lado * SS
+    if glifo == 'ojo':                       # el ojo: la almendra, el iris (hueco) y la pupila
+        ts = np.linspace(-1, 1, 60)
+        arriba = [(C + t * 0.36 * L, C - 0.23 * L * (1 - t * t) ** 0.85) for t in ts]
+        abajo = [(C + t * 0.36 * L, C + 0.23 * L * (1 - t * t) ** 0.85) for t in ts[::-1]]
+        d.polygon(arriba + abajo, fill=255)
+        d.ellipse([C - 0.155 * L, C - 0.155 * L, C + 0.155 * L, C + 0.155 * L], fill=0)
+        d.ellipse([C - 0.085 * L, C - 0.085 * L, C + 0.085 * L, C + 0.085 * L], fill=255)
+    elif glifo == 'play':                    # el play, un poco a la derecha (así se ve centrado)
+        x0 = C - 0.13 * L
+        d.polygon([(x0, C - 0.21 * L), (x0, C + 0.21 * L), (x0 + 0.36 * L, C)], fill=255)
+        d.line([(x0, C - 0.21 * L), (x0, C + 0.21 * L), (x0 + 0.36 * L, C), (x0, C - 0.21 * L)], fill=255,
+               width=int(round(0.06 * L)), joint='curve')
+    else:                                    # tres barras que suben
+        for i, alto in enumerate((0.22, 0.34, 0.46)):
+            bx = C - 0.25 * L + i * 0.19 * L
+            d.rounded_rectangle([bx, C + 0.23 * L - alto * L, bx + 0.12 * L, C + 0.23 * L], radius=0.04 * L, fill=255)
+    gl = np.asarray(g.resize((n, n), Image.LANCZOS), np.float32) / 255.0
+    dg = max(1, int(round(0.04 * lado)))
+    sg = np.zeros_like(gl)
+    sg[dg:] = gl[:-dg]
+    _pintar(out, sg * np.float32(0.45), colf * 0.3)
+    _pintar(out, gl, np.float32([1, 1, 1]))
+    return out, m
+
+
+def _titulo_lineas(titulo, peso, tam, ancho, espacio):
+    """El título en una línea si cabe a su tamaño; si no, en dos, partido donde quedan más parejas. Devuelve (líneas,
+    tamaño)."""
+    palabras = titulo.split()
+    if not palabras:
+        return [], tam
+    if len(palabras) == 1 or _tam_que_cabe(titulo, peso, tam, ancho, espacio) >= tam * 0.999:
+        return [titulo], _tam_que_cabe(titulo, peso, tam, ancho, espacio)
+    f = B.fuente(peso, 100)
+    corte = min(range(1, len(palabras)), key=lambda i: max(f.getlength(' '.join(palabras[:i])),
+                                                           f.getlength(' '.join(palabras[i:]))))
+    lineas = [' '.join(palabras[:corte]), ' '.join(palabras[corte:])]
+    return lineas, min(_tam_que_cabe(ln, peso, tam, ancho, espacio) for ln in lineas)
+
+
+def _cabecera_oscura(T, k, titulo, col, x0, y0, glifo, x_max, lado):
+    """El icono (de `lado`, con su esquina en x0, y0) y a su lado el título en blanco, en una línea o en dos."""
+    chip, m = _chip(lado, col, glifo)
+    _sobre(T.base, chip, int(round(x0 - m)), int(round(y0 - m)))
+    titulo = ' '.join(str(titulo or '').split()).upper()
+    xt = x0 + lado + 18 * k
+    lineas, tam = _titulo_lineas(titulo, 'bold', 34 * k, max(40 * k, x_max - xt), 0.08)
+    yc = y0 + lado / 2
+    for i, ln in enumerate(lineas):
+        y = yc + (i - (len(lineas) - 1) / 2) * tam * 1.25
+        _Rotulo(ln, tam, 'bold', BLANCO_TEXTO, espacio=0.08).poner(T.base, xt, y)
+
+
+def _rayas_oscuras(T, k, x0, x1, ys):
+    """Las rayas de la gráfica en el oscuro: discontinuas y muy suaves (la de abajo, entera)."""
+    quieto = Image.new('RGBA', (T.w * SS, T.h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(quieto)
+    ancho = max(1, round(1.4 * k * SS))
+    for i, y in enumerate(ys):
+        if i == len(ys) - 1:
+            d.line([(x0 * SS, y * SS), (x1 * SS, y * SS)], fill=(255, 255, 255, 34), width=ancho)
+            continue
+        x = x0
+        while x < x1:
+            d.line([(x * SS, y * SS), (min(x1, x + 10 * k) * SS, y * SS)], fill=(255, 255, 255, 26), width=ancho)
+            x += 19 * k
+    _sobre(T.base, _premult(quieto.resize((T.w, T.h), Image.LANCZOS)), 0, 0)
+
+
+ORO_ARRIBA, ORO_ABAJO = (255, 236, 140), (238, 168, 12)     # el degradado del dorado
+
+
+def _ficha(im, tw, th, k, oro=False, etiqueta='', tam=None):
+    """Una portada para la tarjeta oscura: su sombra, la portada con las esquinas redondeadas, un brillo arriba, su filo
+    (dorado y con resplandor si `oro`) y su pastilla con las vistas (dorada si `oro`). Devuelve (capa premultiplicada,
+    margen)."""
+    m = int(math.ceil(36 * k))
+    W2, H2 = int(math.ceil(tw)) + 2 * m, int(math.ceil(th)) + 2 * m
+    f = np.zeros((H2, W2, 4), np.float32)
+    rr = 16 * k
+    xx, yy = _rejilla(W2, H2)
+    cx, cy = m + tw / 2, m + th / 2
+    sd = _sdf_caja(xx, yy, cx, cy, tw / 2, th / 2, rr)
+    negro, blanco = np.float32([0, 0, 0]), np.float32([1, 1, 1])
+    sombra = _cob(_sdf_caja(xx, yy, cx, cy + 9 * k, tw / 2, th / 2, rr))
+    _pintar(f, (cv2.GaussianBlur(sombra, (0, 0), 10 * k) * 0.7).astype(np.float32), negro)
+    oro_a, oro_b = np.float32(ORO_ARRIBA) / 255.0, np.float32(ORO_ABAJO) / 255.0
+    if oro:
+        brillo = cv2.GaussianBlur(_cob(sd - 3 * k), (0, 0), 12 * k) * 1.15
+        _pintar(f, np.clip(brillo, 0, 1).astype(np.float32), np.float32(ORO) / 255.0)
+    _sobre(f, _miniatura(im, tw, th, rr), m, m)
+    cob = _cob(sd)
+    q = np.clip((yy - (cy - th / 2)) / th, 0, 1)
+    _pintar(f, (cob * 0.22 * np.clip(1.0 - q / 0.36, 0, 1) ** 1.6).astype(np.float32), blanco)
+    if oro:
+        qq = q[..., None]
+        _pintar(f, (cob - _cob(sd + 3.6 * k)).astype(np.float32), oro_a * (1.0 - qq) + oro_b * qq)
+    else:
+        _pintar(f, (cob - _cob(sd + 1.5 * k)).astype(np.float32), blanco, 0.30)
+    if etiqueta:
+        tam = tam or (30 if oro else 26) * k
+        peso = 'extrabold' if oro else 'bold'
+        ancho = B.fuente(peso, tam).getlength(etiqueta)
+        ph = tam * 1.52
+        pw = min(tw - 10 * k, ancho + ph * 0.8)
+        pcx, pcy = cx, m + th - 10 * k - ph / 2
+        psd = _sdf_caja(xx, yy, pcx, pcy, pw / 2, ph / 2, ph / 2)
+        pc = _cob(psd)
+        if oro:
+            ps = _cob(_sdf_caja(xx, yy, pcx, pcy + 3 * k, pw / 2, ph / 2, ph / 2))
+            _pintar(f, (cv2.GaussianBlur(ps, (0, 0), 3 * k) * 0.55).astype(np.float32), negro)
+            qp = np.clip((yy - (pcy - ph / 2)) / ph, 0, 1)
+            _pintar(f, pc, oro_a * (1.0 - qp[..., None]) + oro_b * qp[..., None])
+            _pintar(f, (pc * 0.4 * np.clip(1.0 - qp / 0.5, 0, 1)).astype(np.float32), blanco)
+            rot = _Rotulo(etiqueta, tam, peso, TINTA)
+        else:
+            _pintar(f, pc, np.float32([0.05, 0.05, 0.09]), 0.82)
+            _pintar(f, (pc - _cob(psd + 1.3 * k)).astype(np.float32), blanco, 0.28)
+            rot = _Rotulo(etiqueta, tam, peso, (255, 255, 255))
+        rot.poner(f, pcx - ancho / 2, pcy)
+    return f, m
+
+
+def _principal_oscura(c, k, col, a0):
+    """La tarjeta de la línea en el estilo oscuro: la primera portada grande a la izquierda (con su brillo dorado y su
+    pastilla), el ojo y el título arriba, el número enorme debajo y la gráfica de neón de lado a lado (por debajo de la
+    portada y del número: la línea va abajo por ahí). Mismos tiempos que la clara."""
+    op = c.op
+    r = c.estado['r']
+    T = _Tarjeta(ANCHO * k, ALTO * k, 44 * k, k, 'oscuro', col, foco=(0.92, 0.08))
+    w, h = T.w, T.h
+    pad = 34 * k
+    colf = np.float32(col) / 255.0
+    blanco = np.float32([1.0, 1.0, 1.0])
+    inicio = _leer_numero(op.get('inicio'), 0.0)
+    final = _leer_numero(op.get('final'), 125000.0)
+    portadas = c.estado.get('portadas') or []
+    etiquetas = (c.estado.get('L') or {}).get('etiquetas') or []
+    gx0, gx1 = pad, w - pad - 6 * k
+    arriba, abajo, gy1 = 124 * k, h - 46 * k, h - 34 * k
+    _rayas_oscuras(T, k, gx0, gx1, (arriba, (arriba + gy1) / 2, gy1))
+    x1 = pad
+    if portadas:                                      # la primera portada, grande, a la izquierda
+        ph = abajo - pad - 64 * k                    # de arriba hasta casi la línea (que por ahí va abajo)
+        pw = ph * 9 / 16
+        ficha, m = _ficha(portadas[0], pw, ph, k, oro=True, etiqueta=etiquetas[0] if etiquetas else '',
+                          tam=34 * k)
+        _sobre(T.base, ficha, int(round(pad - m)), int(round(pad - m)))
+        x1 = pad + pw + 30 * k
+    _cabecera_oscura(T, k, op.get('titulo'), col, x1, 36 * k, 'ojo', w - pad, 56 * k)
+    tam_num = min(152 * k, 152 * k * (w - pad - x1) / max(1.0, _ancho_cifras(inicio, final, 152 * k)))
+    y_num = 36 * k + 56 * k + 30 * k + 0.36 * tam_num
+    numero = _contador(col, k, tam_num)
+
+    # la curva en píxeles de la tarjeta: de abajo a la izquierda a lo alto de la derecha
+    cx_, cy_ = _curva()
+    px = gx0 + (gx1 - gx0) * cx_
+    py = abajo - (abajo - arriba) * cy_
+
+    # la línea de neón (resplandor ancho, resplandor corto, la línea y un hilo blanco dentro) y el degradado de debajo,
+    # dibujados una vez (se van destapando de izquierda a derecha)
+    g = np.zeros((h, w, 4), np.float32)
+    xx, yy = _rejilla(w, h)
+    ycurva = np.interp(xx[0], px, py).astype(np.float32)
+    dentro = np.clip(yy - ycurva[None, :] + 0.5, 0, 1) * np.clip(gy1 - yy + 0.5, 0, 1)
+    dentro *= ((xx >= gx0) & (xx <= gx1)).astype(np.float32)
+    grad = 0.02 + 0.56 * np.clip((gy1 - yy) / max(1.0, gy1 - arriba), 0, 1) ** 1.35
+    _pintar(g, (dentro * grad).astype(np.float32), colf)
+    puntos = [(float(a) * SS, float(b) * SS) for a, b in zip(px[::6], py[::6])] + [(float(px[-1]) * SS,
+                                                                                 float(py[-1]) * SS)]
+
+    def trazo(grosor):
+        grande = Image.new('L', (w * SS, h * SS), 0)
+        dg = ImageDraw.Draw(grande)
+        dg.line(puntos, fill=255, width=int(round(grosor)), joint='curve')
+        for (a, b) in (puntos[0], puntos[-1]):
+            dg.ellipse([a - grosor / 2, b - grosor / 2, a + grosor / 2, b + grosor / 2], fill=255)
+        return np.asarray(grande.resize((w, h), Image.LANCZOS), np.float32) / 255.0
+
+    linea = trazo(11 * k * SS)
+    hilo = trazo(3.6 * k * SS)
+    vivo = colf + (1.0 - colf) * 0.12
+    _pintar(g, np.clip(cv2.GaussianBlur(linea, (0, 0), 18 * k) * 0.55, 0, 1).astype(np.float32), colf)
+    _pintar(g, np.clip(cv2.GaussianBlur(linea, (0, 0), 5 * k) * 0.95, 0, 1).astype(np.float32), vivo)
+    _pintar(g, np.clip(linea, 0, 1).astype(np.float32), vivo)
+    _pintar(g, np.clip(hilo, 0, 1).astype(np.float32), blanco, 0.6)
+    columnas = xx[0]
+
+    # el punto de la punta: una cobertura en un trocito, con decimales
+    lado = int(math.ceil(110 * k))
+    pxx, pyy = _rejilla(lado, lado)
+    l0, l1 = a0 + LINEA[0] * r, a0 + LINEA[1] * r
+
+    def animar(capa, t):
+        q = _seno(B.tramo(t, l0, l1))
+        xt = gx0 + (gx1 - gx0) * q
+        yt_ = float(np.interp(xt, px, py))
+        cols = np.clip(xt - columnas + 0.5, 0, 1).astype(np.float32)
+        hasta = min(w, int(math.ceil(xt + 2 * k + 2)))
+        _sobre(capa, g[:, :hasta] * cols[None, :hasta, None], 0, 0)
+        # el número: el valor de la gráfica en la punta (al acabar, justo el final, con su saltito y su brillo)
+        qn = _seno(B.tramo(_a_saltos(t, l0, c.fps), l0, l1))
+        v = inicio + (final - inicio) * float(np.interp(qn, cx_, cy_))
+        acabado = t - l1 if q >= 1.0 else None
+        numero(capa, corto(final if q >= 1.0 else v), x1, y_num, acabado)
+        # el punto: halo que late, una onda que sale de él, aro del color y centro blanco
+        ox, oy = int(round(xt - lado / 2)), int(round(yt_ - lado / 2))
+        rr = np.sqrt((pxx + ox - xt) ** 2 + (pyy + oy - yt_) ** 2)
+        late = 0.5 + 0.5 * math.sin(t * 2 * math.pi / 1.0)
+        halo = np.exp(-(rr / ((20 + 5 * late) * k)) ** 2) * (0.55 + 0.15 * late)
+        _pintar(capa, halo.astype(np.float32), colf, 1.0, ox, oy)
+        fase = ((t - l0) / 0.9) % 1.0
+        radio = (13 + 32 * B.sale(fase)) * k
+        onda = (_cob(rr - radio - 1.6 * k) - _cob(rr - radio + 1.6 * k)) * (1.0 - fase) ** 1.5 * 0.85
+        _pintar(capa, onda.astype(np.float32), colf + (1.0 - colf) * 0.3, 1.0, ox, oy)
+        _pintar(capa, _cob(rr - 13.0 * k), vivo, 1.0, ox, oy)
+        _pintar(capa, _cob(rr - 6.5 * k), blanco, 1.0, ox, oy)
+
+    T.animar = animar
+    return T
+
+
+def _rejilla_portadas_oscura(c, k, col, etiquetas, total, a0, derecha):
+    """La tarjeta de las portadas en el estilo oscuro: del lado de la cabeza, el play, el título y el total enorme con
+    «VISTAS EN TOTAL» debajo; del otro, la rejilla de 4 × 2 con las portadas más grandes (menos margen), con su sombra,
+    su brillo arriba y su pastilla, la primera dorada. Mismos tiempos que la clara."""
+    r = c.estado['r']
+    imgs = c.estado['portadas']
+    n = len(imgs)
+    w, h = int(round(ANCHO * k)), int(round(ALTO * k))
+    pad, gap = 22 * k, 11 * k
+    filas = 2 if n > 4 else 1
+    cols = 4 if n > 4 else n
+    th = (h - 2 * pad - gap * (filas - 1)) / filas
+    tw = min(th * 9 / 16, (0.62 * w - (cols - 1) * gap) / cols)
+    th = tw * 16 / 9
+    gw = cols * tw + (cols - 1) * gap
+    gx = w - pad - gw if derecha else pad
+    gy = (h - (filas * th + (filas - 1) * gap)) / 2
+    tx0 = pad + 14 * k if derecha else gx + gw + 28 * k                # la columna del texto
+    tx1 = gx - 28 * k if derecha else w - pad - 14 * k
+    T = _Tarjeta(w, h, 44 * k, k, 'oscuro', col, foco=(((tx0 + tx1) / 2) / w, 0.28))
+    ancho_txt = max(60 * k, tx1 - tx0)
+    _cabecera_oscura(T, k, c.op.get('titulo_barras'), col, tx0, 32 * k, 'play', tx1, 52 * k)
+    tam_num = _tam_que_cabe(corto(total), 'extrabold', 156 * k, ancho_txt)       # al tamaño del total (el final)
+    y_num = 32 * k + 52 * k + 64 * k + 0.36 * tam_num
+    colf = np.float32(col) / 255.0
+    etiqueta = tuple(int(round(v)) for v in (colf + (1.0 - colf) * 0.35) * 255)
+    _Rotulo('VISTAS EN TOTAL', _tam_que_cabe('VISTAS EN TOTAL', 'bold', 25 * k, ancho_txt, 0.1), 'bold', etiqueta,
+            espacio=0.1).poner(T.base, tx0 + 2 * k, y_num + 0.36 * tam_num + 42 * k)
+    numero = _contador(col, k, tam_num, ancho_txt)
+    fichas = []
+    for i, im in enumerate(imgs):
+        f, m = _ficha(im, tw, th, k, oro=(i == 0), etiqueta=etiquetas[i] if i < len(etiquetas) else '')
+        col_i, fila_i = i % cols, i // cols
+        fichas.append((f, gx + col_i * (tw + gap) - m, gy + fila_i * (th + gap) - m))
+    b0 = a0 + BARRAS[0] * r
+    b1 = b0 + ((n - 1) * CADA_PORTADA + ENTRA_PORTADA) * r
+
+    def animar(capa, t):
+        for i, (f, x, y) in enumerate(fichas):
+            a = b0 + i * CADA_PORTADA * r
+            p = B.tramo(t, a, a + ENTRA_PORTADA * r)
+            if p <= 0:
+                continue
+            alfa = _seno(p)
+            e = 0.9 + 0.1 * B.rebote(p, 1.0)
+            hh, ww = f.shape[:2]
+            X0, Y0 = int(math.floor(x)), int(math.floor(y))
+            M = np.float32([[e, 0, (1 - e) * ww / 2 + (x - X0)], [0, e, (1 - e) * hh / 2 + (y - Y0) + (1 - alfa) * 10 * k]])
+            hecha = cv2.warpAffine(f, M, (ww, hh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+                                   borderValue=(0, 0, 0, 0))
+            _sobre(capa, hecha * np.float32(alfa), X0, Y0)
+        v = total * _seno(B.tramo(_a_saltos(t, b0, c.fps), b0, b1))
+        fin = t >= b1 + 0.05
+        numero(capa, corto(total if fin else v), tx0 - 2 * k, y_num, (t - b1 - 0.05) if fin else None)
+
+    T.animar = animar
+    return T
+
+
 # ── La colocación ───────────────────────────────────────────────────────────────────────────────────────────────────
 def _cam(s, P):
     """La cámara acercada `s` veces hacia el punto P, como (s, tx, ty): cada punto x del cuadro va a s·x + t."""
@@ -736,6 +1234,8 @@ def _preparar(c):
     L['a2'] = L['v'] + (ALEJA - CRUCE) * r                     # el segundo acercamiento
     L['f'] = c.dur - VUELTA * r                                # la vuelta del final
     L['col'] = B.color(op.get('color') or '#22C55E')[:3]
+    L['estilo'] = c.estado['estilo'] = 'claro' if str(op.get('estilo') or 'oscuro').strip().lower().startswith('cla') \
+        else 'oscuro'
     L['zoom'] = min(2.2, max(1.0, _leer_numero(op.get('zoom'), 1.75)))
     cx = float(c.cara[0])
     lado = str(op.get('lado') or 'auto').strip().lower()
@@ -822,7 +1322,11 @@ def _poner_tarjeta(c, T, x, y, esc, alfa, cam):
     # fundiera, lo de detrás se vería nítido a través de la tarjeta a medio aparecer
     empano = B.sale(min(1.0, alfa * 1.25))
     fondo = _vidrio(c, X0, Y0, X1, Y1, max(1.0, DESENFOQUE * u * empano), cam)
-    fondo = 1.0 - (1.0 - fondo) * np.float32(1.0 - 0.12 * empano)                 # un poco más claro, como esmerilado
+    oscuro = getattr(T, 'oscuro', False)
+    if oscuro:                                         # el oscuro: la pared se oscurece hacia un azul casi negro
+        fondo = fondo * np.float32(1.0 - OSCURO * empano) + np.float32(TINTE) * np.float32(OSCURO * empano)
+    else:
+        fondo = 1.0 - (1.0 - fondo) * np.float32(1.0 - 0.12 * empano)             # un poco más claro, como esmerilado
     tam = (X1 - X0, Y1 - Y0)
     M = np.float32([[esc, 0, X - X0], [0, esc, Y - Y0]])
     Ms = np.float32([[esc, 0, X - p * esc - X0], [0, esc, Y - p * esc - Y0]])
@@ -835,6 +1339,13 @@ def _poner_tarjeta(c, T, x, y, esc, alfa, cam):
     Fa = F * np.float32(min(1.0, alfa * 2.5))
     Ca = C[..., 3] * a
     zona *= (1.0 - Sa)[..., None]
+    Ha = None
+    if oscuro:                                         # el halo del color, por fuera del filo
+        Hc = cv2.warpAffine(T.halo, Ms, tam, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+                            borderValue=(0, 0, 0, 0))
+        Ha = Hc[..., 3] * a
+        zona *= (1.0 - Ha)[..., None]
+        zona += Hc[..., :3] * a
     zona *= (1.0 - Fa)[..., None]
     zona += fondo * Fa[..., None]
     zona *= (1.0 - Ca)[..., None]
@@ -848,6 +1359,8 @@ def _poner_tarjeta(c, T, x, y, esc, alfa, cam):
         # aprieta alrededor de la mitad (el borde no se mueve: no se come la cabeza), más cuanto más cerca está
         m = np.clip((m - 0.5) * (1.0 + 0.8 * (cam[0] - 1.0)) + 0.5, 0.0, 1.0)
         A = 1.0 - (1.0 - Sa) * (1.0 - Fa) * (1.0 - Ca)
+        if Ha is not None:
+            A = 1.0 - (1.0 - A) * (1.0 - Ha)
         Fp, Bp = B.color_persona(antes, m, u)
         m3 = m[..., None]
         zona[:] = antes + (1.0 - m3) * ((zona - antes) + m3 * A[..., None] * (Fp - Bp))
@@ -893,14 +1406,15 @@ def dibujar(c):
     if t < L['a1']:
         return
     # cada acercamiento se planea al empezar, con la cara de ese momento
+    oscuro = L['estilo'] == 'oscuro'
     if L['p1'] is None:
         L['p1'] = _plan(c, L['izq'], L['zoom'])
-        L['t1'] = _principal(c, L['p1']['k'] * c.u, L['col'], L['a1'])
+        L['t1'] = (_principal_oscura if oscuro else _principal)(c, L['p1']['k'] * c.u, L['col'], L['a1'])
     if L['dos'] and t >= L['a2'] and L['p2'] is None:
         L['p2'] = _plan(c, not L['izq'], L['zoom'])
         if c.estado.get('portadas'):
-            L['t2'] = _rejilla_portadas(c, L['p2']['k'] * c.u, L['col'], L['etiquetas'], L['total'], L['a2'],
-                                        L['izq'])                       # la segunda va al otro lado
+            L['t2'] = (_rejilla_portadas_oscura if oscuro else _rejilla_portadas)(
+                c, L['p2']['k'] * c.u, L['col'], L['etiquetas'], L['total'], L['a2'], L['izq'])  # al otro lado
         else:
             L['t2'] = _barras(c, L['p2']['k'] * c.u, L['col'], L['valores'], L['a2'])
     u = c.u

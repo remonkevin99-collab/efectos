@@ -49,7 +49,7 @@ DESCRIPCION = ('Ocho tarjetas de cristal grandes pegadas a ti (un contador, tu f
                'pasan por detrás de tu cabeza y tus hombros, y ninguna te tapa la cara')
 OPCIONES = {
     'marca': 'Claude',                    # la palabra pequeña de arriba de la tarjeta grande (vacía: solo el destello)
-    'numero': '13',                       # el número enorme de la tarjeta grande (sube desde 0)
+    'numero': '30',                       # el número enorme de la tarjeta grande (sube desde 0)
     'texto_numero': 'efectos · un clip',  # lo que va debajo del número
     'exportando': 'Exportando',           # la tarjeta de la barra que se llena (vacía: no sale)
     'resolucion': '4K',                   # va junto al tanto por ciento («4K · 60 %») y dentro del anillo

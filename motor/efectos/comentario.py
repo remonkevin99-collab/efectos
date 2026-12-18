@@ -6,6 +6,10 @@ letra con su cursor; al tocar el botón de enviar, la palabra vuela del campo a 
 círculo de avatar y el usuario. Le sale un corazón que late. Debajo, el creador «está escribiendo» (tres puntos) y llega
 su respuesta. La tarjeta crece hacia arriba para hacer sitio, así nunca baja hacia la cara.
 
+Si encima de la cabeza no cabe ni a su tamaño más pequeño (un plano medio, con la cabeza alta en el cuadro), la tarjeta va
+debajo de la barbilla, como la lista y los mensajes, y crece hacia abajo: así nunca se sale por el borde de arriba (Kevin,
+5 nov 2026, con una señora en su cocina).
+
     .venv/bin/python efectos.py comentario tu_video.mp4 --fotos 0.3,1.2,2.2,3.0,3.6,4.6
 """
 import math
@@ -288,6 +292,17 @@ def _preparar(c):
     extra_res = (len(lineas0) - 1) * tam0 * 1.32 / u0          # lo que crece la fila si la respuesta va en dos renglones
     ALTO_TOTAL = 416 + extra_res
     k = float(max(0.62, min(1.0, (abajo - techo) / (ALTO_TOTAL * u0))))
+    # Si encima de la cabeza no cabe ni a ese tamaño mínimo y la tarjeta llegaría a pegarse al borde de arriba (a menos de 70 px,
+    # a 1080 de ancho: ahí su sombra ya se corta), se pone debajo de la barbilla (como la lista y los mensajes) y crece hacia
+    # abajo. Donde cabe encima, aunque sea pequeña, todo queda como estaba.
+    L['modo'] = 'arriba'
+    techo_duro = 70 * u0
+    if abajo - techo_duro < 0.62 * ALTO_TOTAL * u0:
+        barbilla = float(c.cara[1]) + 1.05 * float(c.cara[2]) + 40 * u0
+        suelo = c.H - 230 * u0
+        if suelo - barbilla > abajo - techo_duro:
+            k = float(max(0.62, min(1.0, (suelo - barbilla) / (ALTO_TOTAL * u0))))
+            L['modo'], L['arriba'] = 'abajo', int(round(barbilla))
     u = u0 * k
     L['u'] = u
     w = int(round(900 * u))
@@ -411,8 +426,12 @@ def dibujar(c):
     # entra bajando un poco desde arriba y al final se va subiendo un poco
     dy = -(1 - B.suave(B.tramo(t, 0, 0.35))) * 26 * u - (1 - B.suave(B.tramo(c.queda, 0, SALIDA))) * 12 * u
     X = L['x']
-    abajo = L['abajo'] + dy
-    arriba = abajo - alto
+    if L['modo'] == 'abajo':                                 # debajo de la barbilla: la de arriba se queda y crece hacia abajo
+        arriba = L['arriba'] + dy
+        abajo = arriba + alto
+    else:
+        abajo = L['abajo'] + dy
+        arriba = abajo - alto
 
     def en(capa, rx, ry, a=1.0, **kw):
         colocar(c, capa, X + rx, arriba + ry, alfa=alfa * a, **kw)

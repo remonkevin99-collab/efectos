@@ -27,7 +27,7 @@ from efectos import boton_seguir as bs
 NOMBRE = 'fondo'
 DESCRIPCION = 'Cambia el fondo entero: tú recortado en blanco y negro, un titular, tu nombre y un botón de seguir que se pulsa'
 OPCIONES = {
-    'lineas': 'UN CLIP.|13 EFECTOS.|SIN EDITOR.',  # el titular: líneas cortas separadas por «|» (blanca, de color, blanca…)
+    'lineas': 'UN CLIP.|30 EFECTOS.|SIN EDITOR.',  # el titular: líneas cortas separadas por «|» (blanca, de color, blanca…)
     'nombre': 'TU NOMBRE',                         # el nombre de la franja
     'usuario': '@tu_usuario',                      # la cuenta, debajo del nombre
     'color': '#8B5CF6',                            # el color de acento (el brillo, el aro, la franja y el botón)

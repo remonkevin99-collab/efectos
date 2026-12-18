@@ -15,6 +15,11 @@ TODOS = {}
 for _m in pkgutil.iter_modules([os.path.dirname(__file__)]):
     if _m.name.startswith('_'):
         continue
-    _mod = importlib.import_module(f'{__name__}.{_m.name}')
+    try:
+        _mod = importlib.import_module(f'{__name__}.{_m.name}')
+    except Exception as _e:               # un efecto roto no debe tumbar a los demás: se avisa y se sigue
+        import sys
+        print(f'  AVISO: el efecto «{_m.name}» no carga ({type(_e).__name__}: {_e}) y se salta', file=sys.stderr)
+        continue
     if hasattr(_mod, 'NOMBRE') and hasattr(_mod, 'dibujar'):
         TODOS[_mod.NOMBRE] = _mod

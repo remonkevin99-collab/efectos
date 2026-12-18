@@ -1,6 +1,6 @@
 # Efectos para tus vídeos
 
-**19 efectos de edición para tus Reels, con un comando.** Le pasas a Claude tu vídeo hablando a cámara, le dices qué
+**30 efectos de edición para tus Reels, con un comando.** Le pasas a Claude tu vídeo hablando a cámara, le dices qué
 efecto quieres y en qué segundo, y en un minuto te deja el vídeo editado al lado del original. Tu voz se queda igual.
 
 ![Los efectos](ejemplos/efectos.jpg)
@@ -40,14 +40,14 @@ Hecho por **Kevin Remón** · Instagram [@kevin.rf99](https://www.instagram.com/
 
 ¿Subtítulos? Si quieres, pídele a Claude que se los ponga a tu vídeo. La música y los efectos de sonido no van incluidos: ponlos al subir o en tu editor.
 
-## Los 19 efectos
+## Los 30 efectos
 
 | | Efecto | Qué hace |
 |---|---|---|
 | 1 | `cristal` | Ocho tarjetas de cristal a tu alrededor, algunas por detrás de ti: el contador, tu nombre, un calendario, lo que se está editando y «sin editor» |
 | 2 | `fondo` | Te cambia el fondo entero: en blanco y negro, con tu nombre, tu titular y un botón de Seguir que alguien pulsa |
 | 3 | `órbita` | Tus portadas giran a tu alrededor, por detrás de ti y por delante; se abren y se aceleran con tu gesto |
-| 4 | `gráfico` | La pantalla se divide: tus números en barras arriba y tú abajo, con la cabeza saliendo del corte |
+| 4 | `gráfico` | Tu cuarto baja la luz y a los lados de tu cabeza suben tus números en barras en 3D, por detrás de ti (si lo pides «en pantalla partida», el de antes: las barras arriba y tú abajo, con la cabeza saliendo del corte) |
 | 5 | `letrero-led` | Se apaga la luz y se enciende tu letrero detrás de ti, letra a letra |
 | 6 | `tier-list` | Una tabla de la S a la F, y lo tuyo vuela hasta la S |
 | 7 | `línea-tiempo` | Color de cine y una línea de edición encima, con su título |
@@ -58,11 +58,44 @@ Hecho por **Kevin Remón** · Instagram [@kevin.rf99](https://www.instagram.com/
 | 12 | `portada` | Te conviertes en la portada de una revista |
 | 13 | `botón-seguir` | Aparece un botón de Seguir y alguien lo pulsa |
 | 14 | `carrusel` | Tus Reels salen de tu móvil y giran en anillo a su alrededor; el de más vistas queda delante con su número |
-| 15 | `sobre-el-hombro` | La cámara se acerca a un lado y luego al otro: tu número subiendo con su gráfica y tus Reels más vistos, detrás de tu cabeza |
+| 15 | `sobre-el-hombro` | La cámara se acerca a un lado y luego al otro: tu número subiendo con su gráfica y tus Reels más vistos, en tarjetas de cristal oscuro detrás de tu cabeza (si las pides «en cristal claro», las de antes) |
 | 16 | `muro` | Detrás de ti, páginas de texto que cambian de letra, con una palabra resaltada siempre en su sitio |
 | 17 | `mensajes` | Te llegan mensajes encima de tu móvil: cada uno nuevo entra abajo y empuja los demás, como en el iPhone |
 | 18 | `interruptores` | Encima de tu cabeza, unos interruptores que se encienden uno a uno mientras la cámara se acerca |
 | 19 | `cuadrícula` | Caes en el centro de tu perfil y tus Reels llegan uno a uno a tu alrededor, con sus vistas |
+| 20 | `ranking` | Tres tarjetas de cristal encima de tu cabeza, malo, bueno y excelente: cada una se destapa con su logo y la excelente brilla y crece |
+| 21 | `top-10` | La lista del 1 al 10 a tu izquierda, con unos puestos ya llenos: tu palabra entra grande y vuela hasta su puesto, que se enciende |
+| 22 | `dinero` | Llueven billetes de dólar por detrás de ti (y alguno por delante), girando en 3D, y sale tu cantidad grande en verde, con rebote y brillo |
+| 23 | `vs` | Dos apps cara a cara: la pantalla se parte detrás de ti, cae un «VS» encima de tu cabeza y al final gana una |
+| 24 | `etiquetas` | Dos columnas sobre tu pecho con cada frase tapada por una barra de color: la barra sale de lado cuando la dices («Sin / Con», «No digas / Mejor di») |
+| 25 | `apps-órbita` | Los iconos de tus apps giran a tu alrededor, por detrás de ti y por delante, y al final una sale delante, grande y con brillo |
+| 26 | `seguidores` | Te llueven seguidores en 3D por detrás, se apilan a los lados y sale tu cifra grande («+10.000 SEGUIDORES») |
+| 27 | `pagos` | Avisos de pago del iPhone caen encima de tu cabeza y se apilan, como cuando te llegan ventas |
+| 28 | `palabras-que-vuelan` | Tus palabras salen de detrás de ti y vuelan hacia la cámara por los lados, sin taparte la cara |
+| 29 | `copias-en-fila` | Copias tuyas, cada vez más pequeñas, en fila hacia el fondo por detrás de ti |
+| 30 | `antes-y-después` | Una raya recorre el vídeo: a un lado tu toma tal cual y al otro la editada, con «ANTES» y «DESPUÉS» |
+
+## Todo se puede cambiar
+
+Cada efecto es código, así que Claude le cambia lo que quieras: el color, los textos, los logos, el tamaño, el sitio, lo
+que dura y cómo entra. Pídeselo con tus palabras. Si el efecto no trae una opción para eso, Claude cambia el código del
+efecto por ti.
+
+- «En las etiquetas, pon las barras en azul y verde»
+- «Cambia SIN y CON por ANTES y AHORA»
+- «Las palabras que vuelan, más despacio y en amarillo»
+- «En el VS, que gane la de la izquierda»
+
+## Los logos de tus apps
+
+`vs`, `apps-órbita`, `pagos`, `ranking` y `top-10` enseñan logos de apps. No vienen incluidos: cada logo es de su marca.
+Sin logo, cada app sale con su inicial.
+
+Para ponerlos, pídele a Claude que te baje el icono de cada app (por ejemplo, el de su página de la App Store) a una
+carpeta, con el nombre de la app (`capcut.png`, `claude.png`…), y que use esa carpeta en el efecto:
+```
+/efectos vs entre CapCut y Claude del 2 al 5. Bájame sus iconos de la App Store a una carpeta logos y úsalos
+```
 
 ## Antes de grabarte
 

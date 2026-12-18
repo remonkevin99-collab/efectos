@@ -28,7 +28,7 @@ DESCRIPCION = 'Te convierte en la portada de una revista'
 OPCIONES = {
     'titulo': 'EFECTOS',                       # el nombre de la revista (va enorme, detrás de la cabeza)
     'numero': 'Nº 1 · hoy',                    # la línea del número y la fecha («hoy» = el mes y el año de hoy)
-    'lineas': 'Un clip|13 efectos|sin editor', # los tres titulares, separados por «|» (el primero va grande)
+    'lineas': 'Un clip|30 efectos|sin editor', # los tres titulares, separados por «|» (el primero va grande)
     'color': '#8B5CF6',                        # el color de acento (las rayitas de los titulares)
     'lado': 'auto',                            # dónde van los titulares: izquierda, derecha o auto (donde hay sitio)
     'zoom': '1.2',                             # cuánto se acerca la cámara (1 = nada)
